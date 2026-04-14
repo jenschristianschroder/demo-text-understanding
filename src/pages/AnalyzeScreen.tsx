@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { FEATURES, AnalysisFeature, AnalysisResult } from '../types';
 import { analyzeText } from '../services/textAnalysis';
@@ -26,6 +26,7 @@ const AnalyzeScreen: React.FC = () => {
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const featureId = feature as AnalysisFeature;
   const featureInfo = FEATURES.find((f) => f.id === featureId);
@@ -33,17 +34,25 @@ const AnalyzeScreen: React.FC = () => {
 
   const handleAnalyze = async () => {
     if (!inputText.trim()) return;
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setLoading(true);
     setError(null);
     setResult(null);
     try {
-      const data = await analyzeText(featureId, inputText);
-      setResult(data);
+      const data = await analyzeText(featureId, inputText, controller.signal);
+      if (!controller.signal.aborted) {
+        setResult(data);
+      }
     } catch (err) {
+      if (controller.signal.aborted) return;
       console.error('Analysis failed:', err);
       setError('Analysis failed. Check your Azure AI configuration and try again.');
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) {
+        setLoading(false);
+      }
     }
   };
 
@@ -51,6 +60,15 @@ const AnalyzeScreen: React.FC = () => {
     setInputText(SAMPLE_TEXTS[featureId] ?? '');
     setResult(null);
     setError(null);
+  };
+
+  const handleClear = () => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    setInputText('');
+    setResult(null);
+    setError(null);
+    setLoading(false);
   };
 
   return (
@@ -69,13 +87,28 @@ const AnalyzeScreen: React.FC = () => {
         <p className="analyze-subtitle">{featureInfo?.description}</p>
 
         <div className="analyze-input-group">
-          <textarea
-            className="analyze-textarea"
-            value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            placeholder="Enter or paste text to analyze…"
-            rows={6}
-          />
+          <div className="textarea-wrapper">
+            <textarea
+              className="analyze-textarea"
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              placeholder="Enter or paste text to analyze…"
+              rows={6}
+            />
+            {inputText && (
+              <button
+                className="textarea-clear-btn"
+                onClick={handleClear}
+                type="button"
+                aria-label="Clear text"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            )}
+          </div>
           <div className="analyze-actions">
             <button
               className="action-btn action-btn-secondary"
