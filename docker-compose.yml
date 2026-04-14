@@ -1,0 +1,18 @@
+services:
+  text-understanding-spa:
+    build: .
+    ports:
+      - "3000:80"
+    environment:
+      - API_BACKEND_URL=http://text-understanding-api:3001
+    depends_on:
+      - text-understanding-api
+
+  text-understanding-api:
+    build: ./services/api
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - AZURE_AI_ENDPOINT=${AZURE_AI_ENDPOINT}
+      - CORS_ORIGIN=*
