@@ -62,10 +62,15 @@
   gap: 12px;
 }
 
+.textarea-wrapper {
+  position: relative;
+  width: 100%;
+}
+
 .analyze-textarea {
   width: 100%;
   min-height: 160px;
-  padding: 16px;
+  padding: 16px 40px 16px 16px;
   font-size: 1rem;
   font-family: inherit;
   color: #111111;
@@ -77,6 +82,29 @@
   transition: border-color 0.15s ease;
   -webkit-user-select: text;
   user-select: text;
+}
+
+.textarea-clear-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: #999999;
+  background: #f5f5f5;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.textarea-clear-btn:active {
+  color: #111111;
+  background: #e0e0e0;
 }
 
 .analyze-textarea:focus {

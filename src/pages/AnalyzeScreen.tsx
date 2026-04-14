@@ -53,6 +53,12 @@ const AnalyzeScreen: React.FC = () => {
     setError(null);
   };
 
+  const handleClear = () => {
+    setInputText('');
+    setResult(null);
+    setError(null);
+  };
+
   return (
     <div className="analyze-screen">
       <div className="analyze-nav">
@@ -69,13 +75,28 @@ const AnalyzeScreen: React.FC = () => {
         <p className="analyze-subtitle">{featureInfo?.description}</p>
 
         <div className="analyze-input-group">
-          <textarea
-            className="analyze-textarea"
-            value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            placeholder="Enter or paste text to analyze…"
-            rows={6}
-          />
+          <div className="textarea-wrapper">
+            <textarea
+              className="analyze-textarea"
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              placeholder="Enter or paste text to analyze…"
+              rows={6}
+            />
+            {inputText && (
+              <button
+                className="textarea-clear-btn"
+                onClick={handleClear}
+                type="button"
+                aria-label="Clear text"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            )}
+          </div>
           <div className="analyze-actions">
             <button
               className="action-btn action-btn-secondary"
