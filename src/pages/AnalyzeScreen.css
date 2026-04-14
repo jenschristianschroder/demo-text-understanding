@@ -5,31 +5,6 @@
   padding-bottom: 48px;
 }
 
-.analyze-nav {
-  display: flex;
-  justify-content: space-between;
-  padding: 16px 24px;
-}
-
-.nav-btn {
-  display: flex;
-  align-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 10px 20px;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: #111111;
-  background: #f5f5f5;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.nav-btn:active {
-  background: #e0e0e0;
-}
 
 .analyze-content {
   flex: 1;
