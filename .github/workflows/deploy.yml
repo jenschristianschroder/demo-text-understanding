@@ -20,7 +20,7 @@ jobs:
     name: Build & Push Images
     runs-on: ubuntu-latest
     outputs:
-      acr-login-server: ${{ steps.deploy-infra.outputs.acrLoginServer }}
+      acr-login-server: ${{ steps.acr.outputs.loginServer }}
       image-tag: ${{ github.sha }}
     steps:
       - name: Checkout
@@ -33,39 +33,34 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      # Deploy infrastructure first to ensure ACR exists
-      - name: Deploy infrastructure
-        id: deploy-infra
-        uses: azure/arm-deploy@v2
-        with:
-          scope: resourcegroup
-          resourceGroupName: ${{ secrets.AZURE_RESOURCE_GROUP }}
-          template: ./infra/main.bicep
-          parameters: >-
-            appName=${{ env.APP_NAME }}
-            azureAiEndpoint=${{ secrets.AZURE_AI_ENDPOINT }}
-            aiResourceId=${{ secrets.AZURE_AI_RESOURCE_ID }}
-            imageTag=latest
-          failOnStdErr: false
+      # Create ACR if it doesn't exist (without deploying Container Apps)
+      - name: Ensure ACR exists
+        id: acr
+        run: |
+          ACR_NAME=$(echo "${{ env.APP_NAME }}acr" | tr -d '-')
+          az acr show --name "$ACR_NAME" --resource-group ${{ secrets.AZURE_RESOURCE_GROUP }} > /dev/null 2>&1 || \
+            az acr create --name "$ACR_NAME" --resource-group ${{ secrets.AZURE_RESOURCE_GROUP }} --sku Basic --location northeurope
+          LOGIN_SERVER=$(az acr show --name "$ACR_NAME" --resource-group ${{ secrets.AZURE_RESOURCE_GROUP }} --query loginServer -o tsv)
+          echo "loginServer=$LOGIN_SERVER" >> "$GITHUB_OUTPUT"
 
       - name: Login to ACR
-        run: az acr login --name $(echo "${{ steps.deploy-infra.outputs.acrLoginServer }}" | cut -d. -f1)
+        run: az acr login --name $(echo "${{ steps.acr.outputs.loginServer }}" | cut -d. -f1)
 
       - name: Build & push API image
         run: |
           docker build \
-            -t ${{ steps.deploy-infra.outputs.acrLoginServer }}/${{ env.APP_NAME }}-api:${{ github.sha }} \
-            -t ${{ steps.deploy-infra.outputs.acrLoginServer }}/${{ env.APP_NAME }}-api:latest \
+            -t ${{ steps.acr.outputs.loginServer }}/${{ env.APP_NAME }}-api:${{ github.sha }} \
+            -t ${{ steps.acr.outputs.loginServer }}/${{ env.APP_NAME }}-api:latest \
             ./services/api
-          docker push ${{ steps.deploy-infra.outputs.acrLoginServer }}/${{ env.APP_NAME }}-api --all-tags
+          docker push ${{ steps.acr.outputs.loginServer }}/${{ env.APP_NAME }}-api --all-tags
 
       - name: Build & push SPA image
         run: |
           docker build \
-            -t ${{ steps.deploy-infra.outputs.acrLoginServer }}/${{ env.APP_NAME }}-spa:${{ github.sha }} \
-            -t ${{ steps.deploy-infra.outputs.acrLoginServer }}/${{ env.APP_NAME }}-spa:latest \
+            -t ${{ steps.acr.outputs.loginServer }}/${{ env.APP_NAME }}-spa:${{ github.sha }} \
+            -t ${{ steps.acr.outputs.loginServer }}/${{ env.APP_NAME }}-spa:latest \
             .
-          docker push ${{ steps.deploy-infra.outputs.acrLoginServer }}/${{ env.APP_NAME }}-spa --all-tags
+          docker push ${{ steps.acr.outputs.loginServer }}/${{ env.APP_NAME }}-spa --all-tags
 
   deploy:
     name: Deploy Container Apps
