@@ -102,6 +102,11 @@
   transition: color 0.15s ease, background 0.15s ease;
 }
 
+.textarea-clear-btn:hover {
+  color: #111111;
+  background: #e8e8e8;
+}
+
 .textarea-clear-btn:active {
   color: #111111;
   background: #e0e0e0;
