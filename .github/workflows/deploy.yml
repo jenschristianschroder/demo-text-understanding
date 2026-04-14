@@ -1,0 +1,100 @@
+name: Deploy to Azure Container Apps
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'LICENSE'
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  APP_NAME: text-understanding
+
+jobs:
+  build-and-push:
+    name: Build & Push Images
+    runs-on: ubuntu-latest
+    outputs:
+      acr-login-server: ${{ steps.deploy-infra.outputs.acrLoginServer }}
+      image-tag: ${{ github.sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Login to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # Deploy infrastructure first to ensure ACR exists
+      - name: Deploy infrastructure
+        id: deploy-infra
+        uses: azure/arm-deploy@v2
+        with:
+          scope: resourcegroup
+          resourceGroupName: ${{ secrets.AZURE_RESOURCE_GROUP }}
+          template: ./infra/main.bicep
+          parameters: >-
+            appName=${{ env.APP_NAME }}
+            azureAiEndpoint=${{ secrets.AZURE_AI_ENDPOINT }}
+            aiResourceId=${{ secrets.AZURE_AI_RESOURCE_ID }}
+            imageTag=latest
+          failOnStdErr: false
+
+      - name: Login to ACR
+        run: az acr login --name $(echo "${{ steps.deploy-infra.outputs.acrLoginServer }}" | cut -d. -f1)
+
+      - name: Build & push API image
+        run: |
+          docker build \
+            -t ${{ steps.deploy-infra.outputs.acrLoginServer }}/${{ env.APP_NAME }}-api:${{ github.sha }} \
+            -t ${{ steps.deploy-infra.outputs.acrLoginServer }}/${{ env.APP_NAME }}-api:latest \
+            ./services/api
+          docker push ${{ steps.deploy-infra.outputs.acrLoginServer }}/${{ env.APP_NAME }}-api --all-tags
+
+      - name: Build & push SPA image
+        run: |
+          docker build \
+            -t ${{ steps.deploy-infra.outputs.acrLoginServer }}/${{ env.APP_NAME }}-spa:${{ github.sha }} \
+            -t ${{ steps.deploy-infra.outputs.acrLoginServer }}/${{ env.APP_NAME }}-spa:latest \
+            .
+          docker push ${{ steps.deploy-infra.outputs.acrLoginServer }}/${{ env.APP_NAME }}-spa --all-tags
+
+  deploy:
+    name: Deploy Container Apps
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Login to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy to Container Apps
+        id: deploy
+        uses: azure/arm-deploy@v2
+        with:
+          scope: resourcegroup
+          resourceGroupName: ${{ secrets.AZURE_RESOURCE_GROUP }}
+          template: ./infra/main.bicep
+          parameters: >-
+            appName=${{ env.APP_NAME }}
+            azureAiEndpoint=${{ secrets.AZURE_AI_ENDPOINT }}
+            aiResourceId=${{ secrets.AZURE_AI_RESOURCE_ID }}
+            imageTag=${{ needs.build-and-push.outputs.image-tag }}
+          failOnStdErr: false
+
+      - name: Display SPA URL
+        run: echo "### 🚀 Deployed to ${{ steps.deploy.outputs.spaUrl }}" >> "$GITHUB_STEP_SUMMARY"
