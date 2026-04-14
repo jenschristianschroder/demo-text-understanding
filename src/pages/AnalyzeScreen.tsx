@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { FEATURES, AnalysisFeature, AnalysisResult } from '../types';
 import { analyzeText } from '../services/textAnalysis';
@@ -26,6 +26,7 @@ const AnalyzeScreen: React.FC = () => {
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const featureId = feature as AnalysisFeature;
   const featureInfo = FEATURES.find((f) => f.id === featureId);
@@ -33,17 +34,25 @@ const AnalyzeScreen: React.FC = () => {
 
   const handleAnalyze = async () => {
     if (!inputText.trim()) return;
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setLoading(true);
     setError(null);
     setResult(null);
     try {
-      const data = await analyzeText(featureId, inputText);
-      setResult(data);
+      const data = await analyzeText(featureId, inputText, controller.signal);
+      if (!controller.signal.aborted) {
+        setResult(data);
+      }
     } catch (err) {
+      if (controller.signal.aborted) return;
       console.error('Analysis failed:', err);
       setError('Analysis failed. Check your Azure AI configuration and try again.');
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) {
+        setLoading(false);
+      }
     }
   };
 
@@ -54,9 +63,12 @@ const AnalyzeScreen: React.FC = () => {
   };
 
   const handleClear = () => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
     setInputText('');
     setResult(null);
     setError(null);
+    setLoading(false);
   };
 
   return (
