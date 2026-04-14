@@ -49,6 +49,7 @@ module identity 'modules/identity.bicep' = {
     location: location
     name: identityName
     aiResourceId: aiResourceId
+    acrId: acr.outputs.id
   }
 }
 
