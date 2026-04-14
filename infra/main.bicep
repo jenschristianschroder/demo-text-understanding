@@ -74,7 +74,7 @@ module spaApp 'modules/aca-spa.bicep' = {
     name: spaAppName
     environmentId: environment.outputs.id
     containerImage: '${acr.outputs.loginServer}/${spaAppName}:${imageTag}'
-    apiBackendUrl: 'https://${apiApp.outputs.fqdn}'
+    apiBackendUrl: 'http://${apiAppName}'
     acrLoginServer: acr.outputs.loginServer
     identityId: identity.outputs.id
   }
