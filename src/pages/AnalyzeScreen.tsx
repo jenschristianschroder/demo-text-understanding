@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { FEATURES, AnalysisFeature, AnalysisResult } from '../types';
 import { analyzeText } from '../services/textAnalysis';
 import './AnalyzeScreen.css';
@@ -21,7 +21,7 @@ const SAMPLE_TEXTS: Record<AnalysisFeature, string> = {
 
 const AnalyzeScreen: React.FC = () => {
   const { feature } = useParams<{ feature: string }>();
-  const navigate = useNavigate();
+
   const [inputText, setInputText] = useState('');
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -73,15 +73,6 @@ const AnalyzeScreen: React.FC = () => {
 
   return (
     <div className="analyze-screen">
-      <div className="analyze-nav">
-        <button className="nav-btn" onClick={() => navigate('/features')} type="button">
-          ← Back
-        </button>
-        <button className="nav-btn" onClick={() => navigate('/')} type="button">
-          Home
-        </button>
-      </div>
-
       <div className="analyze-content kiosk-container">
         <h1 className="analyze-title">{featureLabel}</h1>
         <p className="analyze-subtitle">{featureInfo?.description}</p>
