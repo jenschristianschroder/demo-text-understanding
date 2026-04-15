@@ -115,7 +115,7 @@ export interface SummarizationResult {
 
 export interface OpinionMiningAssessment {
   text: string;
-  sentiment: string;
+  sentiment: 'positive' | 'negative';
   confidenceScores: {
     positive: number;
     negative: number;
@@ -124,7 +124,7 @@ export interface OpinionMiningAssessment {
 
 export interface OpinionMiningTarget {
   text: string;
-  sentiment: string;
+  sentiment: 'positive' | 'negative';
   confidenceScores: {
     positive: number;
     negative: number;
