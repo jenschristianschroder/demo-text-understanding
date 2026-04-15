@@ -4,7 +4,8 @@ export type AnalysisFeature =
   | 'entities'
   | 'languageDetection'
   | 'piiDetection'
-  | 'summarization';
+  | 'summarization'
+  | 'opinionMining';
 
 export interface FeatureInfo {
   id: AnalysisFeature;
@@ -42,6 +43,11 @@ export const FEATURES: FeatureInfo[] = [
     id: 'summarization',
     label: 'Summarization',
     description: 'Generate a concise summary of the text',
+  },
+  {
+    id: 'opinionMining',
+    label: 'Opinion Mining',
+    description: 'Identify aspects and opinions in text with aspect-level sentiment',
   },
 ];
 
@@ -107,10 +113,51 @@ export interface SummarizationResult {
   }[];
 }
 
+export interface OpinionMiningAssessment {
+  text: string;
+  sentiment: string;
+  confidenceScores: {
+    positive: number;
+    negative: number;
+  };
+}
+
+export interface OpinionMiningTarget {
+  text: string;
+  sentiment: string;
+  confidenceScores: {
+    positive: number;
+    negative: number;
+  };
+  assessments: OpinionMiningAssessment[];
+}
+
+export interface OpinionMiningSentence {
+  text: string;
+  sentiment: string;
+  confidenceScores: {
+    positive: number;
+    neutral: number;
+    negative: number;
+  };
+  targets: OpinionMiningTarget[];
+}
+
+export interface OpinionMiningResult {
+  sentiment: string;
+  confidenceScores: {
+    positive: number;
+    neutral: number;
+    negative: number;
+  };
+  sentences: OpinionMiningSentence[];
+}
+
 export type AnalysisResult =
   | { feature: 'sentiment'; data: SentimentResult }
   | { feature: 'keyPhrases'; data: KeyPhrasesResult }
   | { feature: 'entities'; data: EntitiesResult }
   | { feature: 'languageDetection'; data: LanguageDetectionResult }
   | { feature: 'piiDetection'; data: PiiDetectionResult }
-  | { feature: 'summarization'; data: SummarizationResult };
+  | { feature: 'summarization'; data: SummarizationResult }
+  | { feature: 'opinionMining'; data: OpinionMiningResult };

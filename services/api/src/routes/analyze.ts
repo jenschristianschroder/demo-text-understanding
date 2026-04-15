@@ -10,6 +10,7 @@ const VALID_FEATURES = [
   'languageDetection',
   'piiDetection',
   'summarization',
+  'opinionMining',
 ] as const;
 
 type Feature = (typeof VALID_FEATURES)[number];
@@ -21,6 +22,7 @@ const FEATURE_TO_KIND: Record<Feature, string> = {
   languageDetection: 'LanguageDetection',
   piiDetection: 'PiiEntityRecognition',
   summarization: 'ExtractiveSummarization',
+  opinionMining: 'SentimentAnalysis',
 };
 
 analyzeRouter.post('/:feature', async (req: Request, res: Response): Promise<void> => {
@@ -58,9 +60,12 @@ analyzeRouter.post('/:feature', async (req: Request, res: Response): Promise<voi
       const tasks = result.tasks as { items?: { results?: { documents?: Record<string, unknown>[] } }[] } | undefined;
       documents = tasks?.items?.[0]?.results?.documents;
     } else {
+      const parameters: Record<string, unknown> | undefined =
+        feature === 'opinionMining' ? { opinionMining: true } : undefined;
       const result = await callTextAnalytics({
         kind,
         analysisInput: makeDocuments(text, language),
+        parameters,
       });
 
       documents = (

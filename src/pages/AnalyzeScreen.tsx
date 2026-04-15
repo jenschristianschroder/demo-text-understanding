@@ -17,6 +17,8 @@ const SAMPLE_TEXTS: Record<AnalysisFeature, string> = {
     'My name is John Smith and my email is john.smith@example.com. My phone number is 555-123-4567 and I live at 123 Main Street, Seattle, WA 98101.',
   summarization:
     'Azure AI services provide a comprehensive suite of artificial intelligence capabilities that enable developers to build intelligent applications. The platform includes pre-built models for vision, speech, language, and decision-making tasks. With Azure AI, businesses can automate document processing, create conversational interfaces, analyze customer feedback at scale, and build custom models tailored to specific industry needs. The services are designed to be accessible to developers of all skill levels, with both no-code and code-first options available. Security and compliance are built in, with enterprise-grade data protection and responsible AI practices.',
+  opinionMining:
+    'The food at the restaurant was delicious but the service was slow. The ambiance was wonderful and the prices were reasonable.',
 };
 
 const AnalyzeScreen: React.FC = () => {
@@ -257,6 +259,48 @@ const ResultDisplay: React.FC<{ result: AnalysisResult }> = ({ result }) => {
             <div className="summary-sentences">
               {sentences.map((s, i) => (
                 <p key={i} className="summary-sentence">{s.text}</p>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+    case 'opinionMining': {
+      const { sentences } = result.data;
+      return (
+        <div className="result-block">
+          {sentences.length === 0 ? (
+            <p className="result-empty">No opinions found.</p>
+          ) : (
+            <div className="sentences-detail">
+              {sentences.map((s, i) => (
+                <div key={i} className="opinion-sentence">
+                  <div className="sentence-row">
+                    <span className="sentence-text">"{s.text}"</span>
+                    <span className="sentence-badge">{s.sentiment}</span>
+                  </div>
+                  {s.targets && s.targets.length > 0 && (
+                    <div className="opinion-targets">
+                      {s.targets.map((target, ti) => (
+                        <div key={ti} className="opinion-target">
+                          <div className="opinion-target-header">
+                            <span className="result-tag">{target.text}</span>
+                            <span className="sentence-badge">{target.sentiment}</span>
+                          </div>
+                          {target.assessments && target.assessments.length > 0 && (
+                            <div className="opinion-assessments">
+                              {target.assessments.map((assessment, ai) => (
+                                <span key={ai} className="opinion-assessment">
+                                  {assessment.text} <span className="sentence-badge">{assessment.sentiment}</span>
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               ))}
             </div>
           )}
