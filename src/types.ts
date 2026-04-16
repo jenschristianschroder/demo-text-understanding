@@ -20,6 +20,11 @@ export const FEATURES: FeatureInfo[] = [
     description: 'Detect positive, negative, neutral, or mixed sentiment',
   },
   {
+    id: 'opinionMining',
+    label: 'Opinion Mining',
+    description: 'Identify aspects and opinions in text with aspect-level sentiment',
+  },
+  {
     id: 'keyPhrases',
     label: 'Key Phrase Extraction',
     description: 'Extract the most important phrases from text',
@@ -43,11 +48,6 @@ export const FEATURES: FeatureInfo[] = [
     id: 'summarization',
     label: 'Summarization',
     description: 'Generate a concise summary of the text',
-  },
-  {
-    id: 'opinionMining',
-    label: 'Opinion Mining',
-    description: 'Identify aspects and opinions in text with aspect-level sentiment',
   },
 ];
 
