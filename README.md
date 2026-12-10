@@ -111,6 +111,11 @@ On every push to `main`, the workflow:
 
 The API authenticates to Azure AI Language at runtime using a **User-Assigned Managed Identity** — no API keys are stored or deployed.
 
+After deploying the patched SPA image, verify the new revision is healthy and
+receiving traffic. If the Container App uses multiple-revision mode, deactivate
+old revisions only after the new revision is healthy and traffic has been
+shifted to it; otherwise they can continue running the old image.
+
 ### Infrastructure
 
 ```
